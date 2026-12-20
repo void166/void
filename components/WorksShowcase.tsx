@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -15,6 +14,9 @@ import { createWorksShowcase, shapeSegment, type WorksApi } from "@/lib/three/wo
  * Runs at every viewport size; reduced motion / missing WebGL fall
  * back to an elegant list.
  */
+/* extra pinned scroll after the last project, so it rests like the others */
+const TAIL_SVH = 70;
+
 export default function WorksShowcase() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const stickyRef = useRef<HTMLDivElement | null>(null);
@@ -60,7 +62,11 @@ export default function WorksShowcase() {
     const st = ScrollTrigger.create({
       trigger: section,
       start: "top top",
-      end: "bottom bottom",
+      /* the timeline ends one screen per project in; the section is taller
+         than that (see TAIL_SVH) so the last project stays pinned and
+         clickable instead of sliding straight off with the next section */
+      end: () => `+=${segments * window.innerHeight}`,
+      invalidateOnRefresh: true,
       scrub: true,
       /* One resting point per project, evenly spaced — progress k/(N-1) IS
          project k, so no separate snap table to keep in sync.
@@ -93,11 +99,16 @@ export default function WorksShowcase() {
       const api = apiRef.current;
       if (!api) return;
       const focus = api.getFocus();
-      const i = Math.max(0, Math.min(segments - 1, Math.floor(focus)));
-      const tt = shapeSegment(focus - i);
+      /* the scene eases focus toward each slot and settles a hair short of it
+         (1.9999…), so bias the floor — otherwise the card on screen is treated
+         as the "incoming" one and its links can't be clicked */
+      const i = Math.max(0, Math.min(segments - 1, Math.floor(focus + 0.001)));
+      const tt = shapeSegment(Math.min(1, Math.max(0, focus - i)));
 
+      /* only the block that's actually showing takes clicks */
       if (titleCurRef.current) {
         gsap.set(titleCurRef.current, {
+          pointerEvents: tt < 0.5 ? "auto" : "none",
           opacity: 1 - smooth(tt, 0.08, 0.42),
           y: tt * -46,
           x: tt * -22,
@@ -105,6 +116,7 @@ export default function WorksShowcase() {
       }
       if (titleNextRef.current) {
         gsap.set(titleNextRef.current, {
+          pointerEvents: tt >= 0.5 ? "auto" : "none",
           opacity: smooth(tt, 0.58, 0.92),
           y: (1 - tt) * 52,
           x: (1 - tt) * 20,
@@ -201,7 +213,13 @@ export default function WorksShowcase() {
           </div>
           <div className="mt-10 divide-y divide-line border-y border-line">
             {works.map((w, i) => (
-              <a key={w.slug} href={w.href} className="group grid grid-cols-1 gap-4 py-8 sm:grid-cols-[6rem_1fr_16rem]">
+              <a
+                key={w.slug}
+                href={w.live ?? w.repo ?? "#works"}
+                target={w.live || w.repo ? "_blank" : undefined}
+                rel="noopener noreferrer"
+                className="group grid grid-cols-1 gap-4 py-8 sm:grid-cols-[6rem_1fr_16rem]"
+              >
                 <span className="font-mono text-xs tracking-[0.25em] text-fog">
                   {String(i + 1).padStart(2, "0")}
                 </span>
@@ -237,7 +255,7 @@ export default function WorksShowcase() {
       /* one screen of scroll per project, alche's pitch — with N projects the
          pinned stage travels N-1 screens, which lines each snap point up with
          exactly one project */
-      style={{ height: `${works.length * 100}svh` }}
+      style={{ height: `${works.length * 100 + TAIL_SVH}svh` }}
     >
       <div ref={stickyRef} className="sticky top-0 h-svh w-full overflow-hidden bg-[#020202]">
         {/* WebGL stage */}
@@ -248,7 +266,7 @@ export default function WorksShowcase() {
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%]"
           style={{
             background:
-              "linear-gradient(to top, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.18) 45%, transparent 100%)",
+              "linear-gradient(to top, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.4) 45%, transparent 100%)",
           }}
           aria-hidden
         />
@@ -287,7 +305,7 @@ export default function WorksShowcase() {
           className="absolute bottom-[10svh] left-[4%] w-[91%] will-change-transform md:left-[8%] md:w-[70%]"
         >
           <TextBackdrop />
-          <WorkMeta w={cur} linked />
+          <WorkMeta w={cur} />
         </div>
 
         {/* incoming project meta (fades in during transition) */}
@@ -333,7 +351,7 @@ function TextBackdrop() {
     <div
       className="pointer-events-none absolute -inset-x-10 -inset-y-8 -z-10 backdrop-blur-md"
       style={{
-        background: "rgba(2,2,2,0.28)",
+        background: "rgba(2,2,2,0.62)",
         maskImage: mask,
         WebkitMaskImage: mask,
       }}
@@ -343,34 +361,48 @@ function TextBackdrop() {
 }
 
 /* One project's copy, in alche's field order: date, title, secondary line,
-   then outlined category pills. Only the project in focus links out — the
-   incoming block is mid-fade and shouldn't be a click target. */
-function WorkMeta({ w, linked = false }: { w: Work; linked?: boolean }) {
+   then outlined category pills and links. Which of the two blocks takes
+   clicks is set per frame in syncCopy (pointer-events on its container). */
+function WorkMeta({ w }: { w: Work }) {
   return (
     <>
       <time className="block font-mono text-[11px] uppercase tracking-[0.2em] text-accent">
         {w.year}
       </time>
       <h3 className="display-title mt-2 text-3xl leading-none text-paper sm:text-5xl md:text-6xl" data-no-split>
-        {linked ? (
-          <Link href={w.href} className="inline-block transition-opacity hover:opacity-80">
+        {w.live ? (
+          <a href={w.live} target="_blank" rel="noopener noreferrer" className="inline-block transition-opacity hover:opacity-80">
             {w.title}
-          </Link>
+          </a>
         ) : (
           w.title
         )}
       </h3>
-      <p className="mt-3 max-w-md text-sm leading-relaxed text-mist">{w.description}</p>
+      <p className="mt-3 max-w-md text-sm leading-relaxed text-paper/85 [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]">{w.description}</p>
       <ul className="mt-4 flex flex-wrap gap-2">
         {w.category.split("/").map((c) => (
           <li
             key={c}
-            className="rounded-[0.3em] border border-[#777777] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.04em] text-mist"
+            className="rounded-[0.3em] border border-white/40 bg-black/50 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.04em] text-paper/85"
           >
             {c.trim()}
           </li>
         ))}
       </ul>
+      {(w.live || w.repo) && (
+        <div className="mt-5 flex flex-wrap gap-3">
+          {w.live && (
+            <a href={w.live} target="_blank" rel="noopener noreferrer" className="btn-solid !px-4 !py-2 text-[10px]">
+              Live site ↗
+            </a>
+          )}
+          {w.repo && (
+            <a href={w.repo} target="_blank" rel="noopener noreferrer" className="btn-ghost !px-4 !py-2 text-[10px]">
+              Code
+            </a>
+          )}
+        </div>
+      )}
     </>
   );
 }

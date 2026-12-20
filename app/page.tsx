@@ -1,6 +1,7 @@
 import HeroAboutStage from "@/components/HeroAboutStage";
 import Marquee from "@/components/Marquee";
 import WorksShowcase from "@/components/WorksShowcase";
+import Services from "@/components/Services";
 import ContactFinale from "@/components/ContactFinale";
 
 export default function Home() {
@@ -14,7 +15,10 @@ export default function Home() {
 
       <Marquee items={["React", "Node.js", "Three.js", "TypeScript", "Next.js"]} />
 
-      {/* 04 — contact finale */}
+      {/* 04 — freelance services, prices and process */}
+      <Services />
+
+      {/* 05 — contact finale */}
       <ContactFinale />
     </>
   );

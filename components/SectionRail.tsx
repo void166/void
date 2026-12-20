@@ -27,7 +27,7 @@ export default function SectionRail() {
       /* current section = last anchor above the viewport's upper third */
       const pos = window.scrollY + window.innerHeight * 0.35;
       let cur = "HOME";
-      for (const id of ["about", "works", "contact"]) {
+      for (const id of ["about", "works", "services", "contact"]) {
         const el = document.getElementById(id);
         if (el && pos >= el.getBoundingClientRect().top + window.scrollY) {
           cur = id.toUpperCase();

@@ -60,8 +60,8 @@ export default function ContactFinale() {
           Let&apos;s build something together.
         </h2>
         <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-mist">
-          Have an idea, a product, or a weird experiment that needs a developer who cares about the
-          details? My inbox is open.
+          Need a website, an online store, a booking system or an AI chatbot? Tell me about it —
+          I reply within 24 hours with a clear plan and price.
         </p>
 
         <a

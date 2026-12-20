@@ -5,8 +5,12 @@ export const profile = {
   role: "Full-Stack Developer",
   location: "Ulaanbaatar, Mongolia",
   email: "rekihhhrenchin@gmail.com",
-  availability: "Full-Stack Developer",
+  availability: "Available for freelance",
   tagline: "I build fast, expressive web products — end to end.",
+  // hero pitch — the first thing a client reads
+  headline: "Websites & web apps that win clients.",
+  subline: "Landing pages, online stores, booking systems and AI chatbots — designed, built and launched end to end.",
+  github: "https://github.com/void166",
   bio: "Full-stack developer at DDAM (Dentsu Data Artist Mongol), building data-driven products end to end — clean APIs, sharp interfaces, and the occasional WebGL fever dream. I learn in public and move quickly.",
   work: {
     company: "DDAM — Dentsu Data Artist Mongol",
@@ -24,6 +28,7 @@ export const profile = {
     { value: "∞", label: "Curiosity" },
   ],
   socials: [
+    { label: "GitHub", href: "https://github.com/void166" },
     { label: "Instagram", href: "https://www.instagram.com/void.cp/" },
     { label: "Facebook", href: "https://www.facebook.com/candy.monhuush.3/" },
   ],
